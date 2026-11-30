@@ -465,7 +465,7 @@ MonoBehaviour:
   - {fileID: 0}
   bossPrefabs:
   - {fileID: 4345392967253956360, guid: 5e2d73c7517a12143bf29188a877d4d0, type: 3}
-  - {fileID: 0}
+  - {fileID: 4345392967253956360, guid: 40562a0a091affc48ac91f0254aecbdb, type: 3}
   - {fileID: 0}
   - {fileID: 0}
   playerPrefab: {fileID: 7276806339060704671, guid: 17a54095d25f3384fb05d5b6f61b5580, type: 3}
