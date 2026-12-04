@@ -40,7 +40,6 @@ public class ResultBannerUI : MonoBehaviour
     /// </summary>
     public void ShowVictory(string text = "GREAT ENEMY FELLED")
     {
-        // エルデンリング／ダクソ風の重厚な金色
         Color goldColor = new Color(0.92f, 0.76f, 0.36f, 1f);
         PlayBanner(text, goldColor);
     }
@@ -50,7 +49,6 @@ public class ResultBannerUI : MonoBehaviour
     /// </summary>
     public void ShowDeath(string text = "YOU DIED")
     {
-        // ダークソウル風の深い血赤色
         Color crimsonColor = new Color(0.75f, 0.12f, 0.12f, 1f);
         PlayBanner(text, crimsonColor);
     }
@@ -71,7 +69,6 @@ public class ResultBannerUI : MonoBehaviour
         messageText.text = text;
         messageText.color = textColor;
 
-        // 少し拡大しながらフェードインする重厚なアニメーション
         RectTransform textRect = messageText.rectTransform;
         Vector3 startScale = new Vector3(0.95f, 0.95f, 1f);
         Vector3 endScale = new Vector3(1.03f, 1.03f, 1f);
@@ -87,10 +84,8 @@ public class ResultBannerUI : MonoBehaviour
         }
         bannerGroup.alpha = 1f;
 
-        // 表示維持
         yield return new WaitForSecondsRealtime(holdDuration);
 
-        // フェードアウト
         t = 0f;
         while (t < fadeOutDuration)
         {

@@ -1,8 +1,11 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 public partial class DarkBossAI : MonoBehaviour
 {
+    private float lastAreaImpactTime = -10f; // 二重発動防止用
+
     // ==========================================
     // 遠距離攻撃（単発・連射・拡散）
     // ==========================================
@@ -43,34 +46,57 @@ public partial class DarkBossAI : MonoBehaviour
     }
 
     // ==========================================
-    // 範囲衝撃波（AoE）
+    // 範囲衝撃波（AoE）：巨大化を修正＆多段ヒット完全防止
     // ==========================================
     public void AE_AreaImpact()
     {
-        Transform origin = (areaAttack.areaPoint != null) ? areaAttack.areaPoint : transform;
+        // 0.25秒以内の二重発動（コード呼び出し＋アニメイベント重複）を防止
+        if (Time.time - lastAreaImpactTime < 0.25f) return;
+        lastAreaImpactTime = Time.time;
+
+        // 中心位置：未指定ならボスの前方（剣や拳を叩きつけた地点）
+        Vector3 impactCenter = (areaAttack.areaPoint != null)
+            ? areaAttack.areaPoint.position
+            : (transform.position + transform.forward * 1.2f);
+
+        float effectiveRadius = areaAttack.radius;
 
         if (areaAttack.areaVfxPrefab != null)
         {
-            GameObject vfx = Instantiate(areaAttack.areaVfxPrefab, origin.position, Quaternion.identity);
-            StartCoroutine(FadeOutAndDestroy(vfx, 1.2f));
+            // ★プレハブ元のスケールをいじらずそのまま出す（巨大化バグ修正）
+            GameObject vfx = Instantiate(areaAttack.areaVfxPrefab, impactCenter, Quaternion.identity);
+            StartCoroutine(FadeOutAndDestroy(vfx, 1.0f));
         }
 
-        Collider[] hits = Physics.OverlapSphere(origin.position, areaAttack.radius);
+        // 同じターゲットに複数回当たらないようにする
+        HashSet<GameObject> hitTargets = new HashSet<GameObject>();
+        Collider[] hits = Physics.OverlapSphere(impactCenter, effectiveRadius);
+
         foreach (var hit in hits)
         {
-            if (hit.CompareTag("Player") && playerController != null)
+            if (!hit.CompareTag("Player")) continue;
+
+            GameObject rootObj = hit.transform.root.gameObject;
+            if (hitTargets.Contains(rootObj)) continue;
+
+            Vector3 originPos = impactCenter + Vector3.up * 0.5f;
+            Vector3 targetPos = hit.transform.position + Vector3.up * 1.0f;
+            Vector3 dir = (targetPos - originPos).normalized;
+            float checkDist = Vector3.Distance(originPos, targetPos);
+
+            if (Physics.Raycast(originPos, dir, out RaycastHit hitInfo, checkDist, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
             {
-                Vector3 originPos = origin.position + Vector3.up * 0.5f;
-                Vector3 targetPos = hit.transform.position + Vector3.up * 1.0f;
-                Vector3 dir = (targetPos - originPos).normalized;
-                float checkDist = Vector3.Distance(originPos, targetPos);
+                if (!hitInfo.collider.CompareTag("Player")) continue;
+            }
 
-                if (Physics.Raycast(originPos, dir, out RaycastHit hitInfo, checkDist, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
-                {
-                    if (!hitInfo.collider.CompareTag("Player")) continue;
-                }
-
+            hitTargets.Add(rootObj);
+            if (playerController != null)
+            {
                 playerController.TakeDamage(areaAttack.damage);
+            }
+            else
+            {
+                hit.SendMessageUpwards("TakeDamage", areaAttack.damage, SendMessageOptions.DontRequireReceiver);
             }
         }
     }
@@ -113,7 +139,7 @@ public partial class DarkBossAI : MonoBehaviour
     // ==========================================
     public void AE_StartLaserStraight()
     {
-        if (isPhase2) return; // ★追加
+        if (isPhase2) return;
         Transform origin = GetLaserFiringPoint();
         LaserBeam laserBeam = origin.GetComponent<LaserBeam>();
         if (laserBeam != null)
@@ -129,7 +155,7 @@ public partial class DarkBossAI : MonoBehaviour
 
     public void AE_StartLaser360Charge()
     {
-        if (isPhase2) return; // ★追加
+        if (isPhase2) return;
         StartCoroutine(Laser360ChargeRoutine());
     }
 
@@ -161,7 +187,7 @@ public partial class DarkBossAI : MonoBehaviour
 
     public void AE_StartLaser90()
     {
-        if (isPhase2) return; // ★追加
+        if (isPhase2) return;
         Transform origin = GetLaserFiringPoint();
         LaserBeam laserBeam = origin.GetComponent<LaserBeam>();
         if (laserBeam != null)
@@ -199,7 +225,7 @@ public partial class DarkBossAI : MonoBehaviour
     }
 
     // ==========================================
-    // エクリプスメテオ（極大範囲大技）
+    // エクリプスメテオ（極大範囲大技）：多段ヒット防止付き
     // ==========================================
     private IEnumerator EclipseMeteorRoutine()
     {
@@ -261,18 +287,22 @@ public partial class DarkBossAI : MonoBehaviour
             Destroy(impactVfx, 2.5f);
         }
 
+        HashSet<GameObject> meteorHitTargets = new HashSet<GameObject>();
         Collider[] hits = Physics.OverlapSphere(targetPos, eclipseMeteor.explosionRadius);
         foreach (var hit in hits)
         {
-            if (hit.CompareTag("Player"))
-            {
-                PlayerController playerComp = hit.GetComponent<PlayerController>();
-                if (playerComp == null) playerComp = hit.GetComponentInParent<PlayerController>();
+            if (!hit.CompareTag("Player")) continue;
 
-                if (playerComp != null)
-                {
-                    playerComp.TakeDamage(eclipseMeteor.damage);
-                }
+            GameObject rootObj = hit.transform.root.gameObject;
+            if (meteorHitTargets.Contains(rootObj)) continue;
+
+            PlayerController playerComp = hit.GetComponent<PlayerController>();
+            if (playerComp == null) playerComp = hit.GetComponentInParent<PlayerController>();
+
+            if (playerComp != null)
+            {
+                meteorHitTargets.Add(rootObj);
+                playerComp.TakeDamage(eclipseMeteor.damage);
             }
         }
 

@@ -299,7 +299,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 29835d9e612ee504ba89418964791e7a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  maxHealth: 500
+  maxHealth: 1350
   currentHealth: 0
   bossHPSlider: {fileID: 0}
   destroyDelay: 3.5
@@ -463,17 +463,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0aecd15fb750d7942a750d1fab3f23d4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  phase1WeaponHitbox: {fileID: 6195740466291471144}
+  phase2WeaponHitbox: {fileID: 8977292039212507660}
   meleeAttack:
-    damage: 25
-    heavyDamage: 45
+    damage: 42
+    heavyDamage: 78
     attackRange: 3.5
   comboMelee:
-    damagePerHit: 20
+    damagePerHit: 30
     hitCount: 3
     hitInterval: 0.45
     stepForwardDistance: 1.2
   dashAttack:
-    damage: 35
+    damage: 65
     minRange: 6
     maxRange: 18
     chargeTime: 0.8
@@ -493,34 +495,34 @@ MonoBehaviour:
     castTime: 1.2
     summonVfxPrefab: {fileID: 0}
   rangedAttack:
-    damage: 20
+    damage: 34
     minRange: 8
     projectilePrefab: {fileID: 4799840430381531852, guid: 376475fe1cd687944b85b47a58a32a04, type: 3}
     spawnPoint: {fileID: 5052889801690882290}
     projectileSpeed: 15
   areaAttack:
-    damage: 50
+    damage: 45
     triggerRange: 5
-    radius: 6
+    radius: 2.7
     areaVfxPrefab: {fileID: 6367284601500370390, guid: 802ff516ecbf2e840989940e51e677fe, type: 3}
     areaPoint: {fileID: 5052889801690882290}
   laserAttack:
-    damagePerTick: 15
+    damagePerTick: 18
     maxDistance: 50
     duration: 2
     laserLine: {fileID: 3843838150984086227}
     firingPoint: {fileID: 5052889801690882290}
   laser360Attack:
-    damagePerTick: 80
-    maxDistance: 20
-    duration: 3
-    chargeTime: 1.5
+    damagePerTick: 45
+    maxDistance: 30
+    duration: 4.5
+    chargeTime: 1.8
     chargeVfxPrefab: {fileID: 4944001563542533797, guid: 8cae9fb639f123948b265286d73f2071, type: 3}
     firingPoint: {fileID: 5052889801690882290}
   eclipseMeteor:
-    damage: 150
+    damage: 135
     chargeTime: 3
-    explosionRadius: 25
+    explosionRadius: 5.2
     dropHeight: 30
     chargeVfxPrefab: {fileID: 8201630939163145401, guid: f946f7cc983fc6c45833a0b58efaf7b4, type: 3}
     meteorPrefab: {fileID: 8929382203911844234, guid: 9d4f7bacf07784d419def1d376aeea54, type: 3}
@@ -534,9 +536,9 @@ MonoBehaviour:
     meleeComboWeight: 15
     enableDashAttack: 1
     dashAttackWeight: 15
-    enableSummonMinions: 0
+    enableSummonMinions: 1
     summonMinionsWeight: 15
-    summonOnlyInPhase2: 0
+    summonOnlyInPhase2: 1
     enableRangedSingle: 1
     rangedSingleWeight: 10
     enableRangedRapid: 1
@@ -553,10 +555,10 @@ MonoBehaviour:
     laserSweep90Weight: 5
     enableEclipseMeteor: 1
     eclipseMeteorWeight: 5
-  attackInterval: 1.5
-  attackCooldown: 1.2
+  attackInterval: 0.75
+  attackCooldown: 0.45
   isPhase2: 0
-  phase2HpThreshold: 0.5
+  phase2HpThreshold: 0.55
   phase2AuraVfxPrefab: {fileID: 7641469629739457448, guid: 08ca28383f3e3e84e96b3fe9640f61aa, type: 3}
   phase2ExplosionVfxPrefab: {fileID: 4944001563542533797, guid: 8cae9fb639f123948b265286d73f2071, type: 3}
   phase2TransitionTime: 2
@@ -637,7 +639,10 @@ PrefabInstance:
     - {fileID: 5866666021909216657, guid: e25488ddeccfc1c46b5e9c3e6117ccdf, type: 3}
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: -1996471662184344498, guid: e25488ddeccfc1c46b5e9c3e6117ccdf, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 8977292039212507660}
   m_SourcePrefab: {fileID: 100100000, guid: e25488ddeccfc1c46b5e9c3e6117ccdf, type: 3}
 --- !u!4 &369586864756258895 stripped
 Transform:
@@ -649,6 +654,26 @@ GameObject:
   m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: e25488ddeccfc1c46b5e9c3e6117ccdf, type: 3}
   m_PrefabInstance: {fileID: 192441158923657124}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &7413113755809172458 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: -1996471662184344498, guid: e25488ddeccfc1c46b5e9c3e6117ccdf, type: 3}
+  m_PrefabInstance: {fileID: 192441158923657124}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &8977292039212507660
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7413113755809172458}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1565ccc8b54dea7419826745ae961470, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  autoFitOnStart: 1
+  weaponMeshRenderer: {fileID: 0}
+  bladeRadius: 0.08
 --- !u!1001 &1143686214130330304
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -713,7 +738,13 @@ PrefabInstance:
     - {fileID: 5866666021909216657, guid: 1f2c16a8c5b6a1a44b0841bc0ccc8cb9, type: 3}
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 2715566404302941441, guid: 1f2c16a8c5b6a1a44b0841bc0ccc8cb9, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4610788657323442534}
+    - targetCorrespondingSourceObject: {fileID: 2715566404302941441, guid: 1f2c16a8c5b6a1a44b0841bc0ccc8cb9, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6195740466291471144}
   m_SourcePrefab: {fileID: 100100000, guid: 1f2c16a8c5b6a1a44b0841bc0ccc8cb9, type: 3}
 --- !u!1 &224715286236026769 stripped
 GameObject:
@@ -725,3 +756,44 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 1f2c16a8c5b6a1a44b0841bc0ccc8cb9, type: 3}
   m_PrefabInstance: {fileID: 1143686214130330304}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &3058104454823397313 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 2715566404302941441, guid: 1f2c16a8c5b6a1a44b0841bc0ccc8cb9, type: 3}
+  m_PrefabInstance: {fileID: 1143686214130330304}
+  m_PrefabAsset: {fileID: 0}
+--- !u!135 &4610788657323442534
+SphereCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3058104454823397313}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Radius: 0.22
+  m_Center: {x: 0, y: 0.15, z: 0}
+--- !u!114 &6195740466291471144
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3058104454823397313}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1565ccc8b54dea7419826745ae961470, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  autoFitOnStart: 0
+  weaponMeshRenderer: {fileID: 0}
+  bladeRadius: 0.08

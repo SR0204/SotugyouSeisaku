@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
+using UnityEngine.SceneManagement;
 
 public class PlayerController : MonoBehaviour
 {
@@ -221,11 +222,16 @@ public class PlayerController : MonoBehaviour
 
     void Update()
     {
-        // 落下死チェック
-        if (transform.position.y < fallDeathY)
+        // 落下死チェック（ローリング無敵中でも確実に死亡させる）
+        if (!isDead && transform.position.y < fallDeathY)
         {
-            TakeDamage(9999f);
+            currentHealth = 0f;
+            UpdateHealthUI();
+            Die();
+            return;
         }
+
+        if (TutorialManager.Instance != null && TutorialManager.Instance.IsTutorialOpen()) return;
 
         // ★ ダウン中の完全入力・移動ブロック（倒れている～起き上がるまで一切のキー操作を無効化）
         if (isKnockedDown)
@@ -846,43 +852,53 @@ public class PlayerController : MonoBehaviour
 
         Debug.Log("プレイヤー死亡… YOU DIED");
 
-        // ★ 追加：「YOU DIED」の帯演出を表示
+        // 1. 進行中の全コルーチン（攻撃・ポーション・ローリング等）を強制停止
+        // ※ 先に止めてから演出コルーチンを開始するのがポイント！
+        StopAllCoroutines();
+
+        // 2. 「YOU DIED」の帯演出を表示
         if (ResultBannerUI.Instance != null)
         {
             ResultBannerUI.Instance.ShowDeath("YOU DIED");
         }
 
-        // 1. 進行中の全コルーチン（攻撃・ポーション・ローリング等）を強制停止
-        StopAllCoroutines();
-
-        // 2. 移動フラグ・状態フラグをリセット
+        // 3. 移動フラグ・状態フラグをリセット
         isAttacking = false;
         isRolling = false;
         isDrinking = false;
         isCasting = false;
         isKnockedDown = false;
 
-        // 3. 物理判定・移動制御コンポーネントを停止
+        // 4. 物理判定・移動制御コンポーネントを停止
         if (controller != null)
         {
-            controller.enabled = false; // 当たり判定・押し出し判定を無効化
+            controller.enabled = false;
         }
 
-        // 4. アニメーション（Die）を発火
+        // 5. アニメーション（Die）を発火
         if (animator != null)
         {
             animator.SetTrigger("Die");
         }
 
-        // 5. ステージマネージャーへの通知
-        StageManager stageManager = FindObjectOfType<StageManager>();
-        if (stageManager != null)
-        {
-            stageManager.OnPlayerDied();
-        }
+        // 6. 演出後に TitleScene へ戻るコルーチンを開始
+        StartCoroutine(ReturnToTitleRoutine());
 
-        // 6. 入力スクリプト自身をオフにする
+        // 7. 入力スクリプト自身をオフにする（コルーチンは継続して動きます）
         this.enabled = false;
+    }
+
+    private IEnumerator ReturnToTitleRoutine()
+    {
+        // 「YOU DIED」のフェードイン(1.0秒) + 表示維持(2.2秒) に合わせて待機
+        yield return new WaitForSecondsRealtime(3.2f);
+
+        // スローモーションやカーソル状態をリセットしてタイトルへ戻る
+        Time.timeScale = 1.0f;
+        Cursor.visible = true;
+        Cursor.lockState = CursorLockMode.None;
+
+        SceneManager.LoadScene("TitleScene");
     }
 
     public void AE_MeleeHit() { }

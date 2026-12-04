@@ -716,6 +716,11 @@ MonoBehaviour:
   minLockOnDistance: 4.5
   maxLockOnCameraDistance: 7
   lockOnCameraHeight: 2.5
+  collisionLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  cameraRadius: 0.25
+  minCollisionDistance: 0.7
 --- !u!1 &236234779
 GameObject:
   m_ObjectHideFlags: 0

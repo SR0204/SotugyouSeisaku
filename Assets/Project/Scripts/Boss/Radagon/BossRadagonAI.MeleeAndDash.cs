@@ -4,13 +4,35 @@ using UnityEngine.AI;
 
 public partial class BossRadagonAI : MonoBehaviour
 {
+    [Header("武器コライダー（右手：mixamorig:RightHand をセット）")]
+    public BossWeaponHitbox weaponHitbox;
+
     // ==========================================
     // 近接攻撃（通常・強攻撃・判定共通処理）
     // ==========================================
     public void AE_MeleeHit()
     {
         float dmg = (currentAttack == AttackCategory.MeleeHeavy) ? meleeAttack.heavyDamage : meleeAttack.damage;
-        PerformMeleeHitCheck(dmg);
+        if (weaponHitbox != null)
+        {
+            StartCoroutine(SwingWeaponWindow(dmg, 0.35f));
+        }
+        else
+        {
+            PerformMeleeHitCheck(dmg);
+        }
+    }
+
+    private IEnumerator SwingWeaponWindow(float damage, float activeDuration)
+    {
+        weaponHitbox.EnableHitbox(damage);
+        yield return new WaitForSeconds(activeDuration);
+        weaponHitbox.DisableHitbox();
+    }
+
+    private void ForceDisableWeaponHitbox()
+    {
+        if (weaponHitbox != null) weaponHitbox.DisableHitbox();
     }
 
     private void PerformMeleeHitCheck(float dmg)
@@ -45,7 +67,11 @@ public partial class BossRadagonAI : MonoBehaviour
     {
         for (int i = 0; i < comboMelee.hitCount; i++)
         {
-            if (player == null) yield break;
+            if (player == null)
+            {
+                ForceDisableWeaponHitbox();
+                yield break;
+            }
 
             LookAtPlayer();
 
@@ -72,14 +98,23 @@ public partial class BossRadagonAI : MonoBehaviour
                 yield return null;
             }
 
-            yield return new WaitForSeconds(0.2f);
+            yield return new WaitForSeconds(0.15f);
 
             float dmg = (i == comboMelee.hitCount - 1) ? comboMelee.damagePerHit * 1.4f : comboMelee.damagePerHit;
-            PerformMeleeHitCheck(dmg);
+            if (weaponHitbox != null)
+            {
+                yield return StartCoroutine(SwingWeaponWindow(dmg, 0.35f));
+            }
+            else
+            {
+                yield return new WaitForSeconds(0.05f);
+                PerformMeleeHitCheck(dmg);
+            }
 
             yield return new WaitForSeconds(comboMelee.hitInterval);
         }
 
+        ForceDisableWeaponHitbox();
         yield return new WaitForSeconds(0.5f);
     }
 
@@ -101,7 +136,6 @@ public partial class BossRadagonAI : MonoBehaviour
             vfx = Instantiate(dashAttack.dashVfxPrefab, transform.position + Vector3.up * 0.5f, transform.rotation, transform);
         }
 
-        // 突進予測線の生成
         GameObject lineObj = null;
         LineRenderer lineRenderer = null;
         if (dashAttack.showTelegraphLine)
@@ -129,7 +163,6 @@ public partial class BossRadagonAI : MonoBehaviour
 
         float maxDashDistance = dashAttack.dashSpeed * dashAttack.dashDuration;
 
-        // 溜め中の追尾＆予測線更新
         float chargeTimer = 0f;
         while (chargeTimer < dashAttack.chargeTime)
         {
@@ -170,7 +203,6 @@ public partial class BossRadagonAI : MonoBehaviour
 
         if (lineObj != null) Destroy(lineObj);
 
-        // 突進開始
         Vector3 dashDir = transform.forward;
         dashDir.y = 0f;
         dashDir.Normalize();
@@ -264,6 +296,7 @@ public partial class BossRadagonAI : MonoBehaviour
 
     private void OnDestroy()
     {
+        ForceDisableWeaponHitbox();
         foreach (var minion in spawnedMinions)
         {
             if (minion != null) Destroy(minion);

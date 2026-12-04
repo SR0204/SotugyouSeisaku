@@ -26,6 +26,7 @@ public class BossFogEntry : MonoBehaviour
     private bool isLocked = false;
     private bool isPlayerNear = false;
     private float halfInteractWidth = 9.5f;
+    private static bool hasShownFogTutorial = false;
 
     public void Initialize(Action onEntered)
     {
@@ -40,7 +41,6 @@ public class BossFogEntry : MonoBehaviour
             solidWallCollider.isTrigger = false;
         }
 
-        // ★修正1：親でなくてもシーン内から BossEntranceAutoFit を確実に取得する
         BossEntranceAutoFit autoFit = GetComponentInParent<BossEntranceAutoFit>();
         if (autoFit == null)
         {
@@ -52,17 +52,14 @@ public class BossFogEntry : MonoBehaviour
             float innerWidth = autoFit.CurrentInnerWidth;
             halfInteractWidth = innerWidth * 0.5f;
 
-            // 霧の壁のワールドX位置をエントランス中央に揃える
             Vector3 pos = transform.position;
             pos.x = autoFit.CurrentEntranceWorldCenter.x;
             transform.position = pos;
 
-            // 親のスケール倍率を逆算して、ワールド上で正確に innerWidth メートルにする
             float parentLossyX = (transform.parent != null) ? transform.parent.lossyScale.x : 1f;
             if (Mathf.Approximately(parentLossyX, 0f)) parentLossyX = 1f;
             float targetLocalWidth = innerWidth / parentLossyX;
 
-            // 1. 当たり判定用Cubeの横幅を合わせる
             Transform cube = transform.Find("Cube");
             if (cube != null)
             {
@@ -70,7 +67,6 @@ public class BossFogEntry : MonoBehaviour
                 cube.localScale = new Vector3(targetLocalWidth, s.y, s.z);
             }
 
-            // 2. 霧パーティクルの発生横幅・中心ズレ・濃さを合わせる
             ParticleSystem ps = GetComponentInChildren<ParticleSystem>();
             if (ps != null)
             {
@@ -81,12 +77,10 @@ public class BossFogEntry : MonoBehaviour
                 Vector3 shapeScale = shape.scale;
                 shape.scale = new Vector3(targetLocalWidth, shapeScale.y, shapeScale.z);
 
-                // ★修正2：横幅が広がった分だけ霧の濃さ（発生量）も比例して増やす
                 var emission = ps.emission;
                 float ratio = Mathf.Max(1f, innerWidth / 19f);
                 emission.rateOverTimeMultiplier *= ratio;
 
-                // ★修正3：古い狭い幅の霧を消して、新しい幅いっぱいに即座に霧を出す
                 ps.Clear();
                 ps.Play();
             }
@@ -95,10 +89,8 @@ public class BossFogEntry : MonoBehaviour
 
     void Update()
     {
-        // すでにボス部屋に入って閉じ込められた後、または移動中は何もしない
         if (isLocked || isPassing) return;
 
-        // プレイヤーを自動検索
         if (playerTransform == null)
         {
             GameObject pObj = GameObject.FindGameObjectWithTag("Player");
@@ -139,7 +131,6 @@ public class BossFogEntry : MonoBehaviour
             solidWallCollider.enabled = false;
         }
 
-        // プレイヤーの向きを霧の奥（ボス部屋側）へ揃える
         Vector3 forwardDir = Vector3.forward;
         playerTransform.rotation = Quaternion.LookRotation(forwardDir);
 
@@ -174,11 +165,28 @@ public class BossFogEntry : MonoBehaviour
 
         // 4. ボス戦開始（HPバー表示・ボス行動開始）を呼び出す
         onEnteredCallback?.Invoke();
+
+        // 5. ★霧に入った（くぐり抜けた）瞬間にゲームを一時停止してチュートリアルを表示！
+        if (!hasShownFogTutorial && TutorialManager.Instance != null)
+        {
+            hasShownFogTutorial = true;
+            TutorialManager.Instance.ShowTutorial(
+                "基本操作",
+                "【移動 / ダッシュ】 W A S D / Shift 長押し\n" +
+                "【ジャンプ / 回避】 Space / Ctrl（無敵時間あり）\n\n" +
+                "【通常攻撃（3連コンボ）】 左クリック\n" +
+                "【魔法発射（FP消費）】 右クリック\n" +
+                "【ロックオン】 ホイールクリック / R キー\n" +
+                "【HP回復 / FP回復】 R・E キー / F・Q キー\n\n" +
+                "※ 攻撃・魔法・回避・ダッシュはスタミナを消費する。\n" +
+                "  敵の攻撃は Ctrl のローリング回避ですり抜けよう！"
+            );
+        }
     }
 
-    // 霧の前に近づいたとき画面下にガイド表示（UI設定不要で自動表示）
     void OnGUI()
     {
+        if (TutorialManager.Instance != null && TutorialManager.Instance.IsTutorialOpen()) return;
         if (!isPlayerNear || isPassing || isLocked) return;
 
         GUIStyle style = new GUIStyle(GUI.skin.box);

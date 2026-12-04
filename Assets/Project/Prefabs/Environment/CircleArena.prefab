@@ -151,6 +151,14 @@ PrefabInstance:
       propertyPath: m_Name
       value: BossEntranceRoom
       objectReference: {fileID: 0}
+    - target: {fileID: 1040055173062726925, guid: 38513695e07a21947905cb2b0fc0e131, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 40
+      objectReference: {fileID: 0}
+    - target: {fileID: 1040055173062726925, guid: 38513695e07a21947905cb2b0fc0e131, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 1.3
+      objectReference: {fileID: 0}
     - target: {fileID: 3687463110633415797, guid: 38513695e07a21947905cb2b0fc0e131, type: 3}
       propertyPath: m_LocalScale.x
       value: 0.010000002
@@ -199,6 +207,22 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5896261227367057034, guid: 38513695e07a21947905cb2b0fc0e131, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5896261227367057034, guid: 38513695e07a21947905cb2b0fc0e131, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 21.2
+      objectReference: {fileID: 0}
+    - target: {fileID: 8045493830044583696, guid: 38513695e07a21947905cb2b0fc0e131, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8045493830044583696, guid: 38513695e07a21947905cb2b0fc0e131, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 5.5
+      objectReference: {fileID: 0}
     - target: {fileID: 8206868164463889049, guid: 38513695e07a21947905cb2b0fc0e131, type: 3}
       propertyPath: widthRatio
       value: 0.45
@@ -207,6 +231,26 @@ PrefabInstance:
       propertyPath: arenaFloorCollider
       value: 
       objectReference: {fileID: 2493969679863266241}
+    - target: {fileID: 8423880870969600800, guid: 38513695e07a21947905cb2b0fc0e131, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 40
+      objectReference: {fileID: 0}
+    - target: {fileID: 8423880870969600800, guid: 38513695e07a21947905cb2b0fc0e131, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8423880870969600800, guid: 38513695e07a21947905cb2b0fc0e131, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 1.3
+      objectReference: {fileID: 0}
+    - target: {fileID: 9215500120984776746, guid: 38513695e07a21947905cb2b0fc0e131, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 40
+      objectReference: {fileID: 0}
+    - target: {fileID: 9215500120984776746, guid: 38513695e07a21947905cb2b0fc0e131, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 1.3
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
