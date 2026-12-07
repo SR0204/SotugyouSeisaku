@@ -17,6 +17,14 @@ public class BossHealth : MonoBehaviour
     [Tooltip("死亡アニメーションが完了してから消滅するまでの時間（秒）")]
     public float destroyDelay = 3.5f;
 
+    [Header("撃破エフェクト設定")]
+    [Tooltip("トドメを刺した瞬間に発生するエフェクト（任意）")]
+    public GameObject deathBurstEffectPrefab;
+    [Tooltip("倒れきったあと、体が光の粒になって消える時のエフェクト")]
+    public GameObject deathDissolveEffectPrefab;
+    [Tooltip("消滅エフェクトを発生させる高さの微調整")]
+    public float effectHeightOffset = 1.0f;
+
     private Animator animator;
     private NavMeshAgent agent;
     private BossRadagonAI radagonAI;
@@ -84,6 +92,14 @@ public class BossHealth : MonoBehaviour
 
         StartCoroutine(VictorySlowMotionRoutine());
 
+        // 1. トドメを刺した瞬間の衝撃エフェクト（設定されている場合）
+        if (deathBurstEffectPrefab != null)
+        {
+            Vector3 spawnPos = transform.position + Vector3.up * effectHeightOffset;
+            GameObject burst = Instantiate(deathBurstEffectPrefab, spawnPos, Quaternion.identity);
+            Destroy(burst, 4f);
+        }
+
         // Radagon と DarkBoss の両方のAIを確実に停止
         if (radagonAI != null)
         {
@@ -108,7 +124,8 @@ public class BossHealth : MonoBehaviour
             animator.SetTrigger("Die");
         }
 
-        Destroy(gameObject, destroyDelay);
+        // 2. 倒れ終わったタイミングで光の粒になって消滅させる
+        StartCoroutine(DissolveAndDestroyRoutine());
     }
 
     private IEnumerator VictorySlowMotionRoutine()
@@ -116,5 +133,24 @@ public class BossHealth : MonoBehaviour
         Time.timeScale = 0.35f;
         yield return new WaitForSecondsRealtime(0.7f);
         Time.timeScale = 1.0f;
+    }
+
+    private IEnumerator DissolveAndDestroyRoutine()
+    {
+        // 消滅（destroyDelay）の0.5秒前まで倒れるアニメーションを待つ
+        float waitTime = Mathf.Max(0f, destroyDelay - 0.5f);
+        yield return new WaitForSeconds(waitTime);
+
+        // 地面に倒れたボスの位置から光の粒子エフェクトを発生
+        if (deathDissolveEffectPrefab != null)
+        {
+            Vector3 spawnPos = transform.position + Vector3.up * (effectHeightOffset * 0.5f);
+            GameObject dissolve = Instantiate(deathDissolveEffectPrefab, spawnPos, Quaternion.identity);
+            Destroy(dissolve, 5f);
+        }
+
+        // エフェクトがボスの体を覆った0.5秒後にボス本体を消滅
+        yield return new WaitForSeconds(0.5f);
+        Destroy(gameObject);
     }
 }

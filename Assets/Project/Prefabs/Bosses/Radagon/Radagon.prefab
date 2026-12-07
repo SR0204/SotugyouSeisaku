@@ -165,6 +165,9 @@ MonoBehaviour:
   currentHealth: 0
   bossHPSlider: {fileID: 0}
   destroyDelay: 3.5
+  deathBurstEffectPrefab: {fileID: 0}
+  deathDissolveEffectPrefab: {fileID: 1775406099119076, guid: 6cfbc40e25866044588883898365cd3b, type: 3}
+  effectHeightOffset: 1
 --- !u!95 &4380596763273470509
 Animator:
   serializedVersion: 5

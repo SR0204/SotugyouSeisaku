@@ -184,6 +184,12 @@ public class PlayerController : MonoBehaviour
     private float regenTimer = 0f;
     private bool isSprinting = false;
 
+    // ステータス振り分けの基礎値保存用
+    private float baseMaxHealth = -1f;
+    private float baseMaxFp = -1f;
+    private float baseMaxStamina = -1f;
+    private float baseAttackDamage = -1f;
+
     void Start()
     {
         controller = GetComponent<CharacterController>();
@@ -219,6 +225,28 @@ public class PlayerController : MonoBehaviour
             cameraTransform = Camera.main.transform;
         }
 
+        // ステータス振り分けボーナスを反映して各ゲージ・攻撃力を初期化
+        ApplyAllocatedStats();
+
+        isDead = false;
+    }
+
+    public void ApplyAllocatedStats()
+    {
+        // 初回のみInspector設定の基礎値を保存
+        if (baseMaxHealth < 0f)
+        {
+            baseMaxHealth = maxHealth;
+            baseMaxFp = maxFp;
+            baseMaxStamina = maxStamina;
+            baseAttackDamage = attackDamage;
+        }
+
+        maxHealth = baseMaxHealth + PlayerStatsData.BonusHP;
+        maxFp = baseMaxFp + PlayerStatsData.BonusFP;
+        maxStamina = baseMaxStamina + PlayerStatsData.BonusStamina;
+        attackDamage = baseAttackDamage + PlayerStatsData.BonusAttack;
+
         currentHealth = maxHealth;
         UpdateHealthUI();
 
@@ -244,8 +272,6 @@ public class PlayerController : MonoBehaviour
             fpSlider.maxValue = maxFp;
             fpSlider.value = currentFp;
         }
-
-        isDead = false;
     }
 
     void Update()
