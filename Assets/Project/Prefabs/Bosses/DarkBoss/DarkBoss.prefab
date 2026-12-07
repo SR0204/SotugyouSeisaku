@@ -558,7 +558,7 @@ MonoBehaviour:
   attackInterval: 0.75
   attackCooldown: 0.45
   isPhase2: 0
-  phase2HpThreshold: 0.55
+  phase2HpThreshold: 0.9
   phase2AuraVfxPrefab: {fileID: 7641469629739457448, guid: 08ca28383f3e3e84e96b3fe9640f61aa, type: 3}
   phase2ExplosionVfxPrefab: {fileID: 4944001563542533797, guid: 8cae9fb639f123948b265286d73f2071, type: 3}
   phase2TransitionTime: 2

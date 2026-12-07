@@ -50,7 +50,7 @@ MonoBehaviour:
   interactDistance: 3.5
   passThroughDistance: 4
   passThroughDuration: 1
-  promptMessage: "[E] \u9727\u306E\u4E2D\u306B\u5165\u308B"
+  promptMessage: "[E / \u25A1] \u9727\u306E\u4E2D\u306B\u5165\u308B"
 --- !u!1 &7422798374533868821
 GameObject:
   m_ObjectHideFlags: 0

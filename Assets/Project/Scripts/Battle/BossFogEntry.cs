@@ -16,7 +16,7 @@ public class BossFogEntry : MonoBehaviour
     public float passThroughDuration = 1.0f;
 
     [Header("表示テキスト設定（任意）")]
-    public string promptMessage = "[E] 霧の中に入る";
+    public string promptMessage = "[E / □] 霧の中に入る";
 
     private Action onEnteredCallback;
     private Collider solidWallCollider;
@@ -113,8 +113,8 @@ public class BossFogEntry : MonoBehaviour
 
         isPlayerNear = (zDiff > 0f && zDiff <= interactDistance && xDiff <= halfInteractWidth);
 
-        // 近くで Eキー（enterKey）を押したら霧をくぐり抜ける！
-        if (isPlayerNear && Input.GetKeyDown(enterKey))
+        // 現在の操作デバイス（キーマウ時は E / コントローラー時は □）のみで霧をくぐり抜ける
+        if (isPlayerNear && GameInput.InteractDown)
         {
             StartCoroutine(PassThroughFogRoutine());
         }
@@ -171,15 +171,15 @@ public class BossFogEntry : MonoBehaviour
         {
             hasShownFogTutorial = true;
             TutorialManager.Instance.ShowTutorial(
-                "基本操作",
-                "【移動 / ダッシュ】 W A S D / Shift 長押し\n" +
-                "【ジャンプ / 回避】 Space / Ctrl（無敵時間あり）\n\n" +
-                "【通常攻撃（3連コンボ）】 左クリック\n" +
-                "【魔法発射（FP消費）】 右クリック\n" +
-                "【ロックオン】 ホイールクリック / R キー\n" +
-                "【HP回復 / FP回復】 R・E キー / F・Q キー\n\n" +
+                "基本操作（キーマウ / コントローラー）",
+                "【移動 / ダッシュ】 WASD・左スティック / Shift・R1長押し\n" +
+                "【ジャンプ / 回避】 Space・L3 / Ctrl・×ボタン（無敵時間あり）\n\n" +
+                "【通常攻撃（3連コンボ）】 左クリック / △ボタン\n" +
+                "【魔法発射（FP消費）】 右クリック / ○ボタン\n" +
+                "【ロックオン】 ホイールクリック / R3押し込み\n" +
+                "【HP回復 / FP回復】 R・□ボタン / F・L1ボタン\n\n" +
                 "※ 攻撃・魔法・回避・ダッシュはスタミナを消費する。\n" +
-                "  敵の攻撃は Ctrl のローリング回避ですり抜けよう！"
+                "  敵の攻撃はローリング回避ですり抜けよう！"
             );
         }
     }
@@ -194,7 +194,7 @@ public class BossFogEntry : MonoBehaviour
         style.alignment = TextAnchor.MiddleCenter;
         style.normal.textColor = Color.white;
 
-        float width = 320f;
+        float width = 360f;
         float height = 50f;
         float x = (Screen.width - width) * 0.5f;
         float y = Screen.height * 0.72f;

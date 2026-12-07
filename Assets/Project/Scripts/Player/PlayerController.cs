@@ -85,7 +85,7 @@ public class PlayerController : MonoBehaviour
     private bool isDrinking = false;
 
     // ==========================================
-    // 4. 攻撃・コンボ設定
+    // 4. 攻撃・コンボ・手応え演出設定
     // ==========================================
     [System.Serializable]
     public class ComboSettings
@@ -109,10 +109,31 @@ public class PlayerController : MonoBehaviour
     [Tooltip("コンボ毎の個別タイミング設定（1段目, 2段目, 3段目）")]
     [SerializeField] private ComboSettings[] comboList = new ComboSettings[3];
 
+    [Header("=== 4-2. 攻撃の手応え（SE・エフェクト・ヒットストップ） ===")]
+    [Tooltip("剣の素振り音（SE）")]
+    public AudioClip swingSe;
+    [Tooltip("攻撃が敵に当たった時の音（SE）")]
+    public AudioClip hitSe;
+    [Range(0f, 1f)] public float seVolume = 0.7f;
+    [Tooltip("攻撃命中時に出す火花・斬撃エフェクトプレハブ")]
+    public GameObject hitEffectPrefab;
+    [Tooltip("ヒットストップの長さ（秒。0で無効）")]
+    public float hitStopDuration = 0.05f;
+
+    [Header("=== 4-3. ポーション回復演出（SE・エフェクト） ===")]
+    [Tooltip("ポーションを飲む・回復する音（SE）")]
+    public AudioClip healSe;
+    [Tooltip("HP回復時にプレイヤーの足元・体に出すエフェクトプレハブ")]
+    public GameObject hpHealEffectPrefab;
+    [Tooltip("FP回復時に出すエフェクトプレハブ（空欄ならHPと同じものを使用）")]
+    public GameObject fpHealEffectPrefab;
+
     [HideInInspector] public bool isAttacking = false;
     private int comboStep = 0;
     private bool canQueueNextCombo = false;
     private bool isNextComboQueued = false;
+    private AudioSource seAudioSource;
+    private Coroutine hitStopCoroutine;
 
     // ==========================================
     // 5. 回避（ローリング）・ジャンプ・ダウン設定
@@ -167,6 +188,13 @@ public class PlayerController : MonoBehaviour
     {
         controller = GetComponent<CharacterController>();
         animator = GetComponentInChildren<Animator>();
+
+        seAudioSource = GetComponent<AudioSource>();
+        if (seAudioSource == null)
+        {
+            seAudioSource = gameObject.AddComponent<AudioSource>();
+            seAudioSource.playOnAwake = false;
+        }
 
         if (healthSlider == null)
         {
@@ -304,7 +332,7 @@ public class PlayerController : MonoBehaviour
 
             bool clickingUI = UnityEngine.EventSystems.EventSystem.current != null &&
                               UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject();
-            if (!clickingUI && Input.GetMouseButtonDown(0) && canQueueNextCombo)
+            if (!clickingUI && GameInput.AttackDown && canQueueNextCombo)
             {
                 if (currentStamina >= attackStaminaCost)
                 {
@@ -318,21 +346,22 @@ public class PlayerController : MonoBehaviour
         }
 
         // --- 5. 入力取得とアクション判定 ---
-        float h = Input.GetAxisRaw("Horizontal");
-        float v = Input.GetAxisRaw("Vertical");
+        Vector2 moveInput = GameInput.Move;
+        float h = moveInput.x;
+        float v = moveInput.y;
         Vector3 dir = new Vector3(h, 0, v).normalized;
 
         bool isClickingUI = UnityEngine.EventSystems.EventSystem.current != null &&
                             UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject();
 
-        // 通常攻撃
-        if (!isClickingUI && Input.GetMouseButtonDown(0) && currentStamina >= attackStaminaCost && !isAttacking && !isCasting && !isDrinking)
+        // 通常攻撃（左クリック OR RB/R1）
+        if (!isClickingUI && GameInput.AttackDown && currentStamina >= attackStaminaCost && !isAttacking && !isCasting && !isDrinking)
         {
             StartCoroutine(AttackRoutine());
         }
 
-        // 魔法発射（マウス右クリック）
-        if (!isClickingUI && Input.GetMouseButtonDown(1) && !isAttacking && !isCasting && !isRolling && !isDrinking)
+        // 魔法発射（右クリック OR LB/L1）
+        if (!isClickingUI && GameInput.SpellDown && !isAttacking && !isCasting && !isRolling && !isDrinking)
         {
             if (currentFp >= spellFpCost && currentStamina >= spellStaminaCost)
             {
@@ -343,37 +372,38 @@ public class PlayerController : MonoBehaviour
         // ジャンプ中の攻撃判定
         if (!isGrounded && !isClickingUI && !isAttacking && !isCasting && !isDrinking)
         {
-            if (Input.GetMouseButtonDown(0) && currentStamina >= attackStaminaCost)
+            if (GameInput.AttackDown && currentStamina >= attackStaminaCost)
             {
                 StartCoroutine(JumpAttackRoutine());
             }
-            else if (Input.GetMouseButtonDown(1) && currentFp >= spellFpCost && currentStamina >= spellStaminaCost)
+            else if (GameInput.SpellDown && currentFp >= spellFpCost && currentStamina >= spellStaminaCost)
             {
                 StartCoroutine(CastSpellRoutine());
             }
         }
 
-        // 回避入力判定
-        if (Input.GetKeyDown(KeyCode.LeftControl) && dir.magnitude >= 0.1f && currentStamina >= rollStaminaCost && !isAttacking && !isCasting && !isDrinking)
+        // 回避入力判定（Left Ctrl OR B/○ボタン）
+        if (GameInput.RollDown && dir.magnitude >= 0.1f && currentStamina >= rollStaminaCost && !isAttacking && !isCasting && !isDrinking)
         {
             isRolling = true;
             StartCoroutine(RollRoutine(dir));
             return;
         }
 
-        // HPポーション使用
-        if ((Input.GetKeyDown(KeyCode.R) || Input.GetKeyDown(KeyCode.E)) && !isDrinking && !isRolling && !isAttacking && !isCasting)
+        // HPポーション使用（R/E OR X/□ボタン）
+        if (GameInput.HpPotionDown && !isDrinking && !isRolling && !isAttacking && !isCasting)
         {
             StartCoroutine(UseHpEstusRoutine());
         }
 
-        // FPポーション使用
-        if ((Input.GetKeyDown(KeyCode.F) || Input.GetKeyDown(KeyCode.Q)) && !isDrinking && !isRolling && !isAttacking && !isCasting)
+        // FPポーション使用（F/Q OR Y/△ボタン）
+        if (GameInput.FpPotionDown && !isDrinking && !isRolling && !isAttacking && !isCasting)
         {
             StartCoroutine(UseFpEstusRoutine());
         }
 
-        bool wantsToSprint = Input.GetKey(KeyCode.LeftShift);
+        // ダッシュ（Left Shift OR B/○長押し / L3）
+        bool wantsToSprint = GameInput.SprintHeld;
         if (wantsToSprint && dir.magnitude >= 0.1f && currentStamina > 0f)
         {
             isSprinting = true;
@@ -386,7 +416,8 @@ public class PlayerController : MonoBehaviour
             isSprinting = false;
         }
 
-        if (Input.GetKeyDown(KeyCode.Space) && isGrounded && currentStamina >= jumpStaminaCost && !isDrinking)
+        // ジャンプ（Space OR A/×ボタン）
+        if (GameInput.JumpDown && isGrounded && currentStamina >= jumpStaminaCost && !isDrinking)
         {
             velocity.y = Mathf.Sqrt(jumpHeight * -2f * gravity);
             currentStamina -= jumpStaminaCost;
@@ -532,6 +563,9 @@ public class PlayerController : MonoBehaviour
                 }
             }
 
+            // 剣の素振りSE再生
+            PlayAttackSE(swingSe, 0.95f, 1.08f);
+
             if (currentCombo.hitDelay > 0f)
             {
                 yield return new WaitForSeconds(currentCombo.hitDelay);
@@ -626,6 +660,7 @@ public class PlayerController : MonoBehaviour
         regenTimer = regenDelay;
 
         if (animator != null) animator.SetTrigger("Attack");
+        PlayAttackSE(swingSe, 0.9f, 1.0f);
 
         velocity.y = -15f;
 
@@ -640,6 +675,7 @@ public class PlayerController : MonoBehaviour
             if (bossHealth != null)
             {
                 bossHealth.TakeDamage(attackDamage * 1.5f);
+                TriggerHitFeedback(hitCollider, true);
             }
         }
 
@@ -675,8 +711,62 @@ public class PlayerController : MonoBehaviour
             if (damaged)
             {
                 hitList.Add(hitCollider);
+                TriggerHitFeedback(hitCollider, comboStep == comboList.Length);
             }
         }
+    }
+
+    // 攻撃命中時の手応え演出（ヒットSE・火花エフェクト・ヒットストップ・カメラ揺れ）
+    private void TriggerHitFeedback(Collider targetCollider, bool isHeavyHit)
+    {
+        // 1. ヒットSE
+        PlayAttackSE(hitSe, 0.95f, 1.05f);
+
+        // 2. ヒットエフェクト生成（胸の高さ・手前寄りに出す）
+        if (hitEffectPrefab != null && targetCollider != null)
+        {
+            Vector3 targetCenter = targetCollider.bounds.center;
+            Vector3 toPlayer = (transform.position - targetCenter).normalized;
+            Vector3 hitPos = targetCenter + toPlayer * 0.6f;
+
+            GameObject fx = Instantiate(hitEffectPrefab, hitPos, Quaternion.LookRotation(toPlayer));
+            Destroy(fx, 2.0f);
+        }
+
+        // 3. 軽いカメラ揺れ
+        if (ThirdPersonCamera.Instance != null)
+        {
+            float shakeDur = isHeavyHit ? 0.14f : 0.08f;
+            float shakeMag = isHeavyHit ? 0.16f : 0.09f;
+            ThirdPersonCamera.Instance.ShakeCamera(shakeDur, shakeMag);
+        }
+
+        // 4. ヒットストップ（一瞬だけ時間経過を遅くして斬撃の重みを出す）
+        if (hitStopDuration > 0f && Time.timeScale > 0.1f)
+        {
+            if (hitStopCoroutine != null) StopCoroutine(hitStopCoroutine);
+            float duration = isHeavyHit ? hitStopDuration * 1.4f : hitStopDuration;
+            hitStopCoroutine = StartCoroutine(HitStopRoutine(duration));
+        }
+    }
+
+    private IEnumerator HitStopRoutine(float duration)
+    {
+        Time.timeScale = 0.08f;
+        yield return new WaitForSecondsRealtime(duration);
+        // チュートリアルなどで完全にポーズ（timeScale == 0）されていなければ通常速度へ戻す
+        if (Time.timeScale > 0f)
+        {
+            Time.timeScale = 1.0f;
+        }
+        hitStopCoroutine = null;
+    }
+
+    private void PlayAttackSE(AudioClip clip, float minPitch, float maxPitch)
+    {
+        if (clip == null || seAudioSource == null) return;
+        seAudioSource.pitch = Random.Range(minPitch, maxPitch);
+        seAudioSource.PlayOneShot(clip, seVolume);
     }
 
     private void OnDrawGizmosSelected()
@@ -709,6 +799,15 @@ public class PlayerController : MonoBehaviour
             yield return new WaitForSeconds(0.5f);
 
             currentHpEstusCount--;
+            // 回復SE再生
+            PlayAttackSE(healSe, 0.98f, 1.02f);
+
+            // HP回復エフェクト生成（プレイヤーに追従）
+            if (hpHealEffectPrefab != null)
+            {
+                GameObject fx = Instantiate(hpHealEffectPrefab, transform.position + Vector3.up * 0.2f, Quaternion.identity, transform);
+                Destroy(fx, 2.0f);
+            }
             currentHealth += healAmount;
             currentHealth = Mathf.Min(currentHealth, maxHealth);
 
@@ -746,6 +845,16 @@ public class PlayerController : MonoBehaviour
             yield return new WaitForSeconds(0.5f);
 
             currentFpEstusCount--;
+            // 回復SE再生
+            PlayAttackSE(healSe, 1.05f, 1.12f);
+
+            // FP回復エフェクト生成（未設定ならHP用を代用）
+            GameObject effectPrefab = fpHealEffectPrefab != null ? fpHealEffectPrefab : hpHealEffectPrefab;
+            if (effectPrefab != null)
+            {
+                GameObject fx = Instantiate(effectPrefab, transform.position + Vector3.up * 0.2f, Quaternion.identity, transform);
+                Destroy(fx, 2.0f);
+            }
             currentFp += fpHealAmount;
             currentFp = Mathf.Min(currentFp, maxFp);
 
@@ -855,6 +964,7 @@ public class PlayerController : MonoBehaviour
         // 1. 進行中の全コルーチン（攻撃・ポーション・ローリング等）を強制停止
         // ※ 先に止めてから演出コルーチンを開始するのがポイント！
         StopAllCoroutines();
+        Time.timeScale = 1.0f;
 
         // 2. 「YOU DIED」の帯演出を表示
         if (ResultBannerUI.Instance != null)

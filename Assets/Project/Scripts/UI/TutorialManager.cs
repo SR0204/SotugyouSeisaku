@@ -60,7 +60,14 @@ public class TutorialManager : MonoBehaviour
             return;
         }
 
-        if (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.Escape))
+        // キーマウ操作時はキーボードのみ、コントローラー操作時はパッドのみ有効にする
+        bool closeKey = !GameInput.IsUsingController &&
+            (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.Escape));
+
+        bool closePad = GameInput.IsUsingController &&
+            (GameInput.RollDown || GameInput.SpellDown || GameInput.InteractDown || Input.GetKeyDown(KeyCode.JoystickButton7));
+
+        if (closeKey || closePad)
         {
             CloseTutorial();
         }

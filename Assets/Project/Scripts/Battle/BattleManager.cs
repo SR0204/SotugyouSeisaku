@@ -29,6 +29,12 @@ public class BattleManager : MonoBehaviour
     [Tooltip("霧がない場合の自動開始待機時間（秒）")]
     public float battleStartDelay = 2.0f;
 
+    [Header("BGM設定")]
+    [Tooltip("ボスごとの戦闘BGM（Element 0: Boss1用、Element 1: Boss2用...）")]
+    public AudioClip[] bossBgms;
+    [Range(0f, 1f)] public float bgmVolume = 0.5f;
+    private AudioSource bgmSource;
+
     private GameObject currentBoss;
     private GameObject currentPlayer;
 
@@ -122,7 +128,6 @@ public class BattleManager : MonoBehaviour
             Transform entrance = FindChildByNameRecursive(spawnedArena.transform, "BossEntranceRoom");
             if (entrance != null)
             {
-                // エントランス全体の当たり判定（Bounds）を取得して出口と中心を割り出す
                 Collider[] cols = entrance.GetComponentsInChildren<Collider>();
                 if (cols.Length > 0)
                 {
@@ -132,14 +137,12 @@ public class BattleManager : MonoBehaviour
                         bounds.Encapsulate(cols[i].bounds);
                     }
 
-                    // プレイヤーはエントランスの中央付近にスポーン
                     finalPlayerSpawnPos = new Vector3(
                         bounds.center.x,
                         bounds.min.y + 2.0f,
                         bounds.center.z - (bounds.size.z * 0.1f)
                     );
 
-                    // 霧の壁はエントランスの前方端（出口、max.z）に自動配置
                     finalFogWallPos = new Vector3(
                         bounds.center.x,
                         bounds.min.y,
@@ -267,6 +270,20 @@ public class BattleManager : MonoBehaviour
         if (isBossStarted || isBattleEnd) return;
         isBossStarted = true;
 
+        // ★ 戦闘BGMを再生
+        if (bossBgms != null && bossBgms.Length > 0)
+        {
+            int idx = Mathf.Clamp(GameManager.SelectedBossIndex, 0, bossBgms.Length - 1);
+            if (bossBgms[idx] != null)
+            {
+                bgmSource = gameObject.AddComponent<AudioSource>();
+                bgmSource.clip = bossBgms[idx];
+                bgmSource.loop = true;
+                bgmSource.volume = bgmVolume;
+                bgmSource.Play();
+            }
+        }
+
         if (currentBoss != null)
         {
             if (bossHPSlider != null)
@@ -293,15 +310,6 @@ public class BattleManager : MonoBehaviour
     {
         if (isBattleEnd || !isSetupComplete) return;
 
-        // 霧の壁を超えたら確実に戦闘開始
-        //if (!isBossStarted && fogWallPrefab != null && currentPlayer != null)
-        //{
-        //    if (currentPlayer.transform.position.z > fogWallPosition.z + 0.5f)
-        //    {
-        //        StartBossBattle();
-        //    }
-        //}
-
         if (currentBoss == null)
         {
             OnBossDefeated();
@@ -311,6 +319,7 @@ public class BattleManager : MonoBehaviour
     public void OnPlayerDied()
     {
         if (isBattleEnd) return;
+        if (bgmSource != null) bgmSource.Stop();
         StartCoroutine(PlayerDiedRoutine());
     }
 
@@ -328,6 +337,7 @@ public class BattleManager : MonoBehaviour
     private void OnBossDefeated()
     {
         isBattleEnd = true;
+        if (bgmSource != null) bgmSource.Stop();
         if (bossHPSlider != null) bossHPSlider.gameObject.SetActive(false);
 
         StartCoroutine(BossDefeatedRoutine());

@@ -329,6 +329,8 @@ MonoBehaviour:
   height: 2
   xSpeed: 120
   ySpeed: 80
+  stickXSpeed: 150
+  stickYSpeed: 100
   yMinLimit: -20
   yMaxLimit: 80
   verticalSmoothSpeed: 5
@@ -475,6 +477,10 @@ MonoBehaviour:
   fogWallPosition: {x: 0, y: 0, z: -15.5}
   bossPosition: {x: 0, y: 0, z: 6}
   battleStartDelay: 2
+  bossBgms:
+  - {fileID: 8300000, guid: ba4e1692fd6584545b54d0ad37d85ed6, type: 3}
+  - {fileID: 8300000, guid: e18228867eb45924e987ada5301efdbc, type: 3}
+  bgmVolume: 0.5
 --- !u!4 &2018880105
 Transform:
   m_ObjectHideFlags: 0

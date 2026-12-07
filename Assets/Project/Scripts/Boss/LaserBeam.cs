@@ -80,14 +80,11 @@ public class LaserBeam : MonoBehaviour
     {
         if (lr == null) return;
 
-        // 加算合成（Additive）シェーダーを割り当てて光の重なりを作る
-        if (lr.material == null || lr.material.name.Contains("Default"))
-        {
-            Shader additiveShader = Shader.Find("Legacy Shaders/Particles/Additive");
-            if (additiveShader == null) additiveShader = Shader.Find("Particles/Standard Unlit");
-            if (additiveShader == null) additiveShader = Shader.Find("Sprites/Default");
-            lr.material = new Material(additiveShader);
-        }
+        // 既存マテリアルがStandard等に変わっていても強制的に発光用シェーダーへ差し替える
+        Shader additiveShader = Shader.Find("Legacy Shaders/Particles/Additive");
+        if (additiveShader == null) additiveShader = Shader.Find("Particles/Standard Unlit");
+        if (additiveShader == null) additiveShader = Shader.Find("Sprites/Default");
+        lr.material = new Material(additiveShader);
 
         // 先端を丸くしてビームの切り口を自然にする
         lr.numCapVertices = 8;

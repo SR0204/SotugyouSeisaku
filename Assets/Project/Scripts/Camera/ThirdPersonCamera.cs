@@ -14,6 +14,10 @@ public class ThirdPersonCamera : MonoBehaviour
     public float xSpeed = 120.0f;
     public float ySpeed = 80.0f;
 
+    [Tooltip("コントローラー右スティックのカメラ感度")]
+    public float stickXSpeed = 150.0f;
+    public float stickYSpeed = 100.0f;
+
     public float yMinLimit = -20f;
     public float yMaxLimit = 80f;
 
@@ -123,7 +127,8 @@ public class ThirdPersonCamera : MonoBehaviour
 
     void Update()
     {
-        if (Input.GetKeyDown(lockOnKey) || Input.GetKeyDown(KeyCode.R))
+        // マウスホイールクリック OR コントローラーR3押し込みでロックオン切り替え
+        if (Input.GetKeyDown(lockOnKey) || GameInput.LockOnDown)
         {
             ToggleLockOn();
         }
@@ -135,8 +140,15 @@ public class ThirdPersonCamera : MonoBehaviour
 
         if (!isLockedOn)
         {
-            x += Input.GetAxis("Mouse X") * xSpeed * Time.deltaTime;
-            y -= Input.GetAxis("Mouse Y") * ySpeed * Time.deltaTime;
+            // マウス入力 + コントローラー右スティック入力を合算
+            Vector2 mouse = GameInput.MouseLook;
+            Vector2 stick = GameInput.StickLook;
+
+            // スティックの微小なブレ（デッドゾーン）をカット
+            if (stick.magnitude < 0.15f) stick = Vector2.zero;
+
+            x += (mouse.x * xSpeed + stick.x * stickXSpeed) * Time.deltaTime;
+            y -= (mouse.y * ySpeed + stick.y * stickYSpeed) * Time.deltaTime;
             y = Mathf.Clamp(y, yMinLimit, yMaxLimit);
         }
 
